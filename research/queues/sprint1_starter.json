@@ -1,0 +1,98 @@
+[
+  {
+    "exp_id": "s1_01_ridge_csz_price",
+    "track": "feature",
+    "hypothesis": "Baseline anchor: L2 Ridge on <=15d price features predicting cross-sectional z-scored returns.",
+    "family": "ridge",
+    "feature_set": "price",
+    "target_mode": "csz",
+    "seeds": [42],
+    "params": {"alpha": 5000.0}
+  },
+  {
+    "exp_id": "s1_02_ridge_csrank_price",
+    "track": "loss",
+    "hypothesis": "Replacing CS-Zscore target with uniform Cross-Sectional Rank [-1, 1] directly aligns L2 training with Spearman Rank-IC and reduces outlier leverage.",
+    "family": "ridge",
+    "feature_set": "price",
+    "target_mode": "csrank",
+    "seeds": [42],
+    "params": {"alpha": 5000.0}
+  },
+  {
+    "exp_id": "s1_03_lgbm_csrank_3seed",
+    "track": "loss",
+    "hypothesis": "3-seed bagged LightGBM trained on CS-Rank target with stronger regularization improves Val Rank-IC stability and ICIR over raw/CSZ targets.",
+    "family": "lgbm",
+    "feature_set": "price",
+    "target_mode": "csrank",
+    "seeds": [42, 1024, 2026],
+    "params": {
+      "learning_rate": 0.02,
+      "num_leaves": 15,
+      "max_depth": 4,
+      "min_child_samples": 250,
+      "reg_alpha": 8.0,
+      "reg_lambda": 30.0,
+      "colsample_bytree": 0.65,
+      "subsample": 0.7
+    }
+  },
+  {
+    "exp_id": "s1_04_master_gru_ic_mse",
+    "track": "arch",
+    "hypothesis": "Market-Guided Feature Gating (MASTER-inspired) + Temporal Attention GRU + Cross-Stock Self-Attention adapts factor weights to daily market regimes.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "master_gru",
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 22,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s1_05_tcn_csattn_icrank",
+    "track": "arch",
+    "hypothesis": "Multi-scale causal 1D-Conv (kernels 3 & 5) + Cross-Stock Attention trained with hybrid IC + ListNet + MSE captures short-horizon local patterns differently from GRU.",
+    "family": "nn",
+    "feature_set": "price_rich",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "tcn_csattn",
+      "loss": "ic_rank_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 22,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 40.0,
+      "rank_weight": 0.2
+    }
+  },
+  {
+    "exp_id": "s1_06_auto_ensemble_diverse",
+    "track": "ensemble",
+    "hypothesis": "Cross-family Val-only regularized convex blend of top Ridge + LightGBM + Neural models boosts Val Rank-IC and ICIR via genuine structural diversity.",
+    "family": "ensemble",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "top_k": 3,
+      "blend_mode": "val_opt",
+      "weight_l2": 0.02
+    }
+  }
+]

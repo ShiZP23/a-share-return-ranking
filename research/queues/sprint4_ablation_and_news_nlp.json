@@ -1,0 +1,115 @@
+[
+  {
+    "exp_id": "s4_01_ridge_csrank_price_nlp",
+    "track": "news",
+    "hypothesis": "Adding leak-free Train-OOF Chinese News NLP text alpha (semantic + de-identified event features) to Ridge_CSRank beats Price-only Ridge (+0.0772) where raw emotionindicator failed (+0.0726).",
+    "family": "ridge",
+    "feature_set": "price_nlp",
+    "target_mode": "csrank",
+    "seeds": [42],
+    "params": {"alpha": 5000.0}
+  },
+  {
+    "exp_id": "s4_02_lgbm_csrank_price_nlp",
+    "track": "news",
+    "hypothesis": "Adding leak-free Chinese News NLP features to 3-seed LightGBM CS-Rank improves Val Rank-IC over Price-only LightGBM (+0.0734).",
+    "family": "lgbm",
+    "feature_set": "price_nlp",
+    "target_mode": "csrank",
+    "seeds": [42, 1024, 2026],
+    "params": {
+      "learning_rate": 0.02,
+      "num_leaves": 15,
+      "max_depth": 4,
+      "min_child_samples": 250,
+      "reg_alpha": 8.0,
+      "reg_lambda": 30.0,
+      "colsample_bytree": 0.65,
+      "subsample": 0.7
+    }
+  },
+  {
+    "exp_id": "s4_03_transformer_csattn_gated_only",
+    "track": "arch",
+    "hypothesis": "1-factor ablation of s3_04: isolates Market-Regime Feature Gating alone (market_gate=True, time_decay=0) vs s3_03 (+0.0736).",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn",
+      "market_gate": true,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s4_04_transformer_csattn_decay_only",
+    "track": "arch",
+    "hypothesis": "1-factor ablation of s3_04: isolates 250d Time-Decay loss weighting alone (market_gate=False, time_decay=250) vs s3_03 (+0.0736).",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn",
+      "market_gate": false,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0,
+      "time_decay_halflife": 250.0
+    }
+  },
+  {
+    "exp_id": "s4_05_transformer_newsgate_nlp",
+    "track": "news",
+    "hypothesis": "Flagship Multimodal Architecture: Dual-Axis Market-Gated Transformer price backbone + conservatively initialized Sparse Gated Residual News Branch on leak-free NLP features turns news into a positive incremental alpha.",
+    "family": "nn",
+    "feature_set": "price_nlp_compact",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn_newsgate",
+      "n_price_features": 11,
+      "news_dim": 16,
+      "market_gate": true,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0,
+      "time_decay_halflife": 250.0
+    }
+  },
+  {
+    "exp_id": "s4_06_ensemble_multimodal_v3",
+    "track": "ensemble",
+    "hypothesis": "Final 3-family multimodal Val-only ensemble blending the strongest Ridge, LightGBM, and Dual-Axis Transformer (+NewsGate) pushes Val Rank-IC even higher.",
+    "family": "ensemble",
+    "feature_set": "price_nlp",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "top_k": 3,
+      "blend_mode": "val_opt",
+      "weight_l2": 0.02
+    }
+  }
+]

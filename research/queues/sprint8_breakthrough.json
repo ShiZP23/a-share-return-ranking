@@ -1,0 +1,101 @@
+[
+  {
+    "exp_id": "s8_01_dualtf_rank_ic_loss",
+    "track": "loss",
+    "hypothesis": "1-Factor Ablation (Breakthrough 2A): Replacing raw-return Pearson IC inside s4_03 (+0.0830) with Spearman-aligned Rank-Gaussian IC loss eliminates ChiNext ±20% outlier gradient distortion while retaining MSE calibration.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn",
+      "market_gate": true,
+      "input_norm": "zscore",
+      "loss": "rank_ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s8_02_dualtf_decomposed_ov_intra",
+    "track": "arch",
+    "hypothesis": "Breakthrough 1 (Multi-Task Decomposed Heads): Explicitly decoupling Overnight Gap log(O_{t+1}/C_t) (ICIR +0.60) and Next-Day Intraday log(C_{t+1}/O_{t+1}) prevents intraday variance from drowning out overnight auction gradients.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "decomposed_dualtf",
+      "market_gate": true,
+      "multi_horizon": false,
+      "input_norm": "zscore",
+      "loss": "rank_ic_mse",
+      "w_ov": 0.4,
+      "w_intra": 0.4,
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s8_03_dualtf_rankgauss_input",
+    "track": "feature",
+    "hypothesis": "Breakthrough 3 (100% Stationary Inputs): Replacing clipped cross-sectional Z-score with exact daily Cross-Sectional Rank-Gaussian inputs eliminates heavy-tail volume/return skew and cross-regime drift.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn",
+      "market_gate": true,
+      "input_norm": "rank_gauss",
+      "loss": "rank_ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s8_04_dualtf_decomposed_mh_rg",
+    "track": "arch",
+    "hypothesis": "Full Breakthrough Synthesis: Decomposed Overnight+Intraday Heads + Multi-Horizon (H=2,3d) Auxiliary Regularization + Spearman Rank-IC Loss + Cross-Sectional Rank-Gaussian Inputs.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "decomposed_dualtf",
+      "market_gate": true,
+      "multi_horizon": true,
+      "input_norm": "rank_gauss",
+      "loss": "rank_ic_mse",
+      "w_ov": 0.4,
+      "w_intra": 0.4,
+      "w_aux_h": 0.15,
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  }
+]

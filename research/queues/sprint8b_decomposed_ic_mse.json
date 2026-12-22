@@ -1,0 +1,55 @@
+[
+  {
+    "exp_id": "s8_05_dualtf_decomposed_ic_mse",
+    "track": "arch",
+    "hypothesis": "1-Factor Breakthrough on top of Champion s4_03 (+0.0830, zscore + raw ic_mse): Adding Decomposed Overnight Gap + Next-Day Intraday Multi-Task Heads WITHOUT the harmful rank_ic_mse/rank_gauss changes boosts both Val Rank-IC and ICIR.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "decomposed_dualtf",
+      "market_gate": true,
+      "multi_horizon": false,
+      "input_norm": "zscore",
+      "loss": "ic_mse",
+      "w_ov": 0.35,
+      "w_intra": 0.35,
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s8_06_dualtf_decomposed_mh_ic_mse",
+    "track": "arch",
+    "hypothesis": "Adding lightweight Multi-Horizon (H=2, 3d) auxiliary heads (w_aux_h=0.10) on top of s8_05 (Decomposed Overnight+Intraday DualTF with raw ic_mse + zscore) further regularizes temporal representations.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "decomposed_dualtf",
+      "market_gate": true,
+      "multi_horizon": true,
+      "input_norm": "zscore",
+      "loss": "ic_mse",
+      "w_ov": 0.35,
+      "w_intra": 0.35,
+      "w_aux_h": 0.10,
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  }
+]

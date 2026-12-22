@@ -1,0 +1,126 @@
+[
+  {
+    "exp_id": "s2_01_temporal_transformer",
+    "track": "arch",
+    "hypothesis": "Control 1 (Time-Axis Only): Vanilla Transformer attending over 15 trading days without cross-stock interaction; tests whether permutation-invariant time attention underperforms in low-SNR short windows.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "temporal_transformer",
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s2_02_patchtst",
+    "track": "arch",
+    "hypothesis": "Control 2 (Patched Time-Axis): PatchTST with 5-day overlapping patches (stride=2, 6 tokens) denoises daily volatility before temporal self-attention.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "patchtst",
+      "loss": "ic_mse",
+      "patch_len": 5,
+      "stride": 2,
+      "use_cs_attn": false,
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s2_03_itransformer",
+    "track": "arch",
+    "hypothesis": "Hypothesis A (Variate-Axis): iTransformer embeds each feature's full 15-day trajectory (preserving exact temporal order) and applies Self-Attention across variates to capture factor interactions.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "itransformer",
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s2_04_dual_itransformer_csattn",
+    "track": "arch",
+    "hypothesis": "Hypothesis B (Dual-Axis Pure Transformer): Combining Variate-Axis iTransformer with 308-stock Cross-Stock Self-Attention puts attention on both naturally permutation-invariant axes (factors & stocks).",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "itransformer_csattn",
+      "market_gate": false,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s2_05_master_itransformer_rich",
+    "track": "arch",
+    "hypothesis": "Hypothesis C (Market-Gated Dual-Axis Transformer): Adding daily market-regime feature gating + rich 18-channel price context further boosts Dual-Axis iTransformer generalization.",
+    "family": "nn",
+    "feature_set": "price_rich",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "itransformer_csattn",
+      "market_gate": true,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s2_06_ensemble_3family_transformer",
+    "track": "ensemble",
+    "hypothesis": "True 3-family Val-only blend combining Ridge (linear) + LightGBM (tree) + Best Pure Transformer (neural) outperforms the Sprint-1 2-family ensemble (+0.0797).",
+    "family": "ensemble",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "top_k": 3,
+      "blend_mode": "val_opt",
+      "weight_l2": 0.02
+    }
+  }
+]

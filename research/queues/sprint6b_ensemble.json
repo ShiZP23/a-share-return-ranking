@@ -1,0 +1,37 @@
+[
+  {
+    "exp_id": "s6_06_ensemble_transformer_triad",
+    "track": "ensemble",
+    "hypothesis": "Blending our 3 distinct high-ICIR Dual-Axis Transformer mechanisms (s4_03 tail-gate + s6_03 financial-priors true-gate + s6_02 macro-news-regime gate) achieves new all-time Val Rank-IC & ICIR without dragging down capacity with weaker linear/tree models.",
+    "family": "ensemble",
+    "feature_set": "price_priors",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "members": [
+        "s4_03_transformer_csattn_gated_only",
+        "s6_03_true_mktgate_fin_priors",
+        "s6_02_true_mktgate_news_regime"
+      ],
+      "blend_mode": "equal"
+    }
+  },
+  {
+    "exp_id": "s6_07_ensemble_grand_4family",
+    "track": "ensemble",
+    "hypothesis": "Grand ensemble combining the 3-mechanism Transformer triad (5-seed s5_02 + s6_03 priors + s6_02 macro-news) with Ridge_CSRank maximizes cross-paradigm robustness.",
+    "family": "ensemble",
+    "feature_set": "price_priors",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "members": [
+        "s5_02_transformer_csattn_gated_5seed",
+        "s6_03_true_mktgate_fin_priors",
+        "s6_02_true_mktgate_news_regime",
+        "s1_02_ridge_csrank_price"
+      ],
+      "blend_mode": "equal"
+    }
+  }
+]

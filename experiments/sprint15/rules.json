@@ -1,0 +1,14 @@
+{
+  "goal": 0.09,
+  "stable": "Full IC > goal, all three consecutive test blocks > goal, IC excluding strongest calendar month > goal, month SD no larger than reference",
+  "blocks": [["2025-05","2025-07"],["2025-08","2025-10"],["2025-11","2026-01"]],
+  "anchors": {"fixed":"F_mixed","rolling":"RM"},
+  "min_wins":{"fixed":3,"rolling":9},
+  "periods":{"fixed":[2025],"rolling":[2024,2025]},
+  "constraints":"IC higher in every specified historical year, MSE no worse over full selection period. Baseline always eligible.",
+  "score":"IC - 0.15 * month_SD + 0.003 * (MSE_reference - MSE) * 1e6",
+  "selection":"Highest score among eligible candidates including reference. No test reranking. Report the historical screening results and test results separately.",
+  "training_end":"2023-12-31",
+  "window":15,
+  "n_stocks":308
+}

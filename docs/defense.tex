@@ -1,0 +1,548 @@
+% !TeX program = xelatex
+% Compile twice. Data and vector figures are embedded; no external figures required.
+% \cue{seconds}{spoken script}{evidence} is hidden in projection mode.
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{amsmath,amssymb,booktabs,array,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
+\IfFontExistsTF{Hiragino Sans GB W3}{
+\setCJKmainfont[BoldFont={Hiragino Sans GB W6}]{Hiragino Sans GB W3}
+\setCJKsansfont[BoldFont={Hiragino Sans GB W6}]{Hiragino Sans GB W3}
+}{\setCJKmainfont[BoldFont=FandolHei-Bold.otf]{FandolHei-Regular.otf}
+\setCJKsansfont[BoldFont=FandolHei-Bold.otf]{FandolHei-Regular.otf}}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}}{\setsansfont[BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]{texgyreheros-regular.otf}}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\hypersetup{pdftitle={A 股次日收益预测与因子失效监测},pdfauthor={},pdfsubject={现代人工智能导论课程答辩}}
+\definecolor{ink}{HTML}{1A1830}
+\definecolor{plum}{HTML}{5B207E}
+\definecolor{deep}{HTML}{341745}
+\definecolor{mut}{HTML}{57586D}
+\definecolor{jade}{HTML}{00756C}
+\definecolor{amber}{HTML}{A14C11}
+\definecolor{clay}{HTML}{AF4838}
+\definecolor{hair}{HTML}{DADAE5}
+\definecolor{lav}{HTML}{F3EEF9}
+\definecolor{mint}{HTML}{E3F5F0}
+\definecolor{bone}{HTML}{FBF1E5}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=plum}
+\newcommand{\sz}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\bodyfont}{\sz{10}{15}}
+\newcommand{\sm}{\sz{8.8}{12.5}}
+\newcommand{\capfont}{\sz{7.6}{10.5}}
+\newcommand{\bld}[1]{{\bfseries\color{plum}#1}}
+\newcommand{\te}[1]{{\bfseries\color{jade}#1}}
+\newcommand{\txt}[4]{\node[anchor=north west,text width=#3cm,align=left,inner sep=0pt] at (#1,#2) {#4};}
+\newcommand{\ctr}[3]{\node[align=center,inner sep=0pt] at (#1,#2) {#3};}
+\newcommand{\leftat}[3]{\node[anchor=west,inner sep=0pt,align=left] at (#1,#2) {#3};}
+\newcommand{\rightat}[3]{\node[anchor=east,inner sep=0pt,align=right] at (#1,#2) {#3};}
+\newcommand{\sub}[3]{\leftat{#1}{#2}{\sz{10.5}{13}\bld{#3}}}
+\newcommand{\take}[1]{\leftat{.78}{7.84}{\sz{10}{13}\te{#1}}}
+\newcommand{\lnx}[3]{\draw[hair,line width=.5pt] (#1,#3)--(#2,#3);}
+\newcommand{\mathat}[3]{\ctr{#1}{#2}{\sz{11.5}{14}$\displaystyle #3$}}
+\newcommand{\cue}[3]{}
+\newcommand{\jump}[2]{\hyperlink{#1}{\textcolor{plum}{#2}}}
+\newcommand{\tb}[2]{\renewcommand{\arraystretch}{#1}\setlength{\tabcolsep}{#2pt}\arrayrulecolor{hair}\ignorespaces}
+\newcommand{\zsc}{\operatorname{z}}
+\newcommand{\ic}{\operatorname{IC}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\corr}{\operatorname{corr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\mse}{\operatorname{MSE}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\pp}{\mathbb P}
+\tikzset{arr/.style={-{Stealth[length=2mm,width=1.5mm]},line width=.78pt,draw=plum,rounded corners=2pt},
+ arrg/.style={arr,draw=jade},arra/.style={arr,draw=amber,densely dashed},
+ mod/.style={minimum height=1.03cm,inner sep=2.2pt,align=center,rounded corners=2.5pt,font=\sm,fill=lav,draw=plum!56,line width=.56pt},
+ tm/.style={mod,fill=mint,draw=jade!70},am/.style={mod,fill=bone,draw=amber!70},
+ key/.style={mod,fill=plum,text=white,draw=plum,font=\sm\bfseries}}
+\newcommand{\boxat}[6]{\node[#2,minimum width=#5cm] (#1) at (#3,#4){#6};}
+\newcommand{\Slide}[4]{%
+\begin{frame}[plain,label=#1]
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={(current page.north west)},x=1cm,y=-1cm,every node/.style={font=\bodyfont,text=ink}]
+\ifnum\value{framenumber}>1
+\leftat{.76}{.57}{\sz{8.1}{10}\bld{#2}}
+\rightat{15.23}{.57}{\capfont\color{mut}\jump{arch}{整体架构}\enspace / \enspace\jump{result}{主结果}\enspace / \enspace\jump{index}{备答索引}}
+\leftat{.74}{1.32}{\sz{15.4}{18}\bfseries #3}
+\lnx{.76}{15.24}{8.39}
+\leftat{.76}{8.68}{\sz{7.1}{9}\color{mut}清华大学\quad 现代人工智能导论 \quad 2026 秋}
+\rightat{15.24}{8.68}{\capfont\color{plum}\bfseries\ifnum\value{framenumber}<15 \insertframenumber\enspace/\enspace14\else 附录\enspace\the\numexpr\value{framenumber}-14\relax\fi}
+\fi
+#4
+\end{scope}\end{tikzpicture}
+\end{frame}}
+\begin{document}
+
+\Slide{cover}{课程答辩}{A 股次日收益预测与因子失效监测}{
+\fill[deep] (0,0) rectangle (16,9);
+\leftat{.8}{.95}{\color{white!86!plum}\sz{10}{12}清华大学 \qquad 现代人工智能导论 \qquad 2026 年秋季学期}
+\leftat{.76}{3.06}{\color{white}\sz{23.7}{28}\bfseries A 股次日收益预测与因子失效监测}
+\leftat{.8}{4.23}{\sz{13.2}{17}\color{white!80!plum}双轴 Transformer 如何利用个股走势和同日市场信息？}
+\draw[white!26!deep,thin] (.82,7.44)--(15.18,7.44);
+\draw[draw=mint!78!jade,line width=1.24pt,line join=round] plot coordinates {(0.820,6.440) (0.905,6.504) (0.990,6.467) (1.075,6.467) (1.160,6.483) (1.245,6.581) (1.330,6.686) (1.415,6.647) (1.500,6.590) (1.585,6.664) (1.670,6.556) (1.755,6.641) (1.840,6.664) (1.925,6.606) (2.010,6.585) (2.095,6.669) (2.180,6.719) (2.264,6.765) (2.349,6.836) (2.434,6.891) (2.519,6.974) (2.604,6.828) (2.689,6.847) (2.774,6.970) (2.859,6.957) (2.944,6.934) (3.029,6.937) (3.114,6.906) (3.199,6.922) (3.284,6.998) (3.369,6.948) (3.454,6.942) (3.539,6.965) (3.624,6.870) (3.709,6.784) (3.794,6.674) (3.879,6.833) (3.964,6.896) (4.049,6.739) (4.134,6.783) (4.219,6.832) (4.304,6.789) (4.389,6.860) (4.474,6.949) (4.559,7.025) (4.644,6.977) (4.729,7.025) (4.814,6.965) (4.899,7.102) (4.984,7.073) (5.069,7.099) (5.153,6.977) (5.238,7.061) (5.323,7.156) (5.408,7.066) (5.493,7.234) (5.578,7.170) (5.663,7.141) (5.748,7.197) (5.833,7.021) (5.918,7.096) (6.003,6.932) (6.088,6.906) (6.173,6.941) (6.258,6.950) (6.343,6.965) (6.428,7.015) (6.513,7.067) (6.598,7.115) (6.683,7.041) (6.768,6.955) (6.853,6.954) (6.938,6.878) (7.023,6.825) (7.108,6.737) (7.193,6.764) (7.278,6.929) (7.363,7.038) (7.448,7.113) (7.533,7.176) (7.618,7.158) (7.703,7.229) (7.788,7.122) (7.873,6.968) (7.958,7.021) (8.042,7.079) (8.127,7.277) (8.212,7.311) (8.297,7.212) (8.382,7.493) (8.467,7.555) (8.552,7.478) (8.637,7.476) (8.722,7.196) (8.807,7.107) (8.892,7.026) (8.977,6.965) (9.062,6.957) (9.147,7.003) (9.232,7.004) (9.317,6.899) (9.402,6.957) (9.487,7.119) (9.572,7.176) (9.657,7.056) (9.742,6.936) (9.827,6.981) (9.912,6.974) (9.997,6.983) (10.082,6.982) (10.167,7.170) (10.252,7.137) (10.337,7.138) (10.422,7.116) (10.507,7.221) (10.592,7.334) (10.677,7.036) (10.762,6.976) (10.847,6.916) (10.931,6.884) (11.016,6.831) (11.101,6.867) (11.186,6.841) (11.271,7.072) (11.356,7.147) (11.441,7.036) (11.526,7.080) (11.611,7.129) (11.696,7.137) (11.781,7.094) (11.866,6.982) (11.951,7.119) (12.036,7.200) (12.121,7.271) (12.206,7.231) (12.291,7.232) (12.376,7.103) (12.461,7.023) (12.546,6.972) (12.631,7.047) (12.716,6.912) (12.801,6.840) (12.886,6.916) (12.971,7.013) (13.056,7.081) (13.141,7.104) (13.226,7.126) (13.311,6.964) (13.396,7.028) (13.481,7.046) (13.566,7.164) (13.651,7.292) (13.736,7.360) (13.820,7.269) (13.905,7.160) (13.990,7.314) (14.075,7.316) (14.160,7.192) (14.245,7.213) (14.330,7.243) (14.415,7.239) (14.500,7.152) (14.585,7.190) (14.670,7.141) (14.755,7.296) (14.840,7.176) (14.925,7.084) (15.010,7.070) (15.095,7.051) (15.180,7.000)};
+\leftat{.82}{8.18}{\capfont\color{white!79!deep}固定模型测试 Rank-IC 的 15 日移动均值\qquad 水平线为零}
+\rightat{15.18}{8.18}{\capfont\color{white!79!deep}2025.05 --- 2026.01}
+}
+\cue{20}{各位老师好。图中是我们模型在测试期的排序表现。开头几周比较强，中间一度跌到零以下。今天我想回答两个问题，模型如何比较股票，以及我们如何发现新增信号可能失效。}{outputs/sprint19/fixed\_daily.csv，连续 15 日均值}
+
+\Slide{data}{任务与数据}{用过去 15 个交易日，预测 308 只股票的次日对数收益}{
+\leftat{.78}{2.14}{\bodyfont 每天北京时间 15:00 收盘后，用当日及此前 14 天的行情和新闻，预测下一交易日的收益。}
+\txt{.78}{2.65}{14.5}{\sm\tb{1.15}{3}
+\begin{tabular*}{.987\linewidth}{@{\extracolsep{\fill}}lrrrrl@{}}
+\toprule
+数据划分& 日期范围 &交易日& 股票日记录 & 原始新闻 &用途\\\midrule
+训练集 & 2022.07.01 --- 2024.12.31 &609&187,572&849,285& 拟合参数\\
+验证集 & 2025.01.02 --- 2025.04.30 &78&24,024&97,848& 早停与选模\\
+\te{测试集} & 2025.05.06 --- 2026.01.30 &185&56,980&198,487& 最终评测\\\bottomrule
+\end{tabular*}}
+\sub{.78}{5.63}{收益标签}
+\mathat{3.54}{6.44}{y_{i,t+1}=\log\frac{C_{i,t+1}}{C_{i,t}}}
+\sub{7.1}{5.63}{评测样本来自测试集}
+\txt{7.1}{6.02}{8.1}{\sm 先给所有股票打分，再保留当日与次日均交易、且在测试期内有次日标签的记录。末日没有次日标签。}
+\take{872 个交易日共含 1,145,620 条新闻。最终按 184 天、56,658 条有效股票日记录评分。}
+}
+\cue{38}{课程提供三百零八只股票、八百七十二个交易日和约一百一十五万条新闻。收盘后才发布的新闻，顺延至下一交易日。训练、验证和测试沿用老师的时间划分。评测用的就是测试集中的有效记录。我们先对所有股票打分，评分时才检查两天是否均可交易。测试期最后一天没有下一天的价格，最终得到一百八十四个评分日。}{大作业.pdf，第 2--5 页；splits 下三个数据分区；outputs/sprint19/audit.log}
+
+\Slide{arch}{模型总览}{基础预测始终保留，在线监测决定是否加入修正}{
+\leftat{.79}{2.05}{\sm\bld{基础路径}\quad 15 日输入，固定训练参数}
+\boxat{px}{mod}{1.78}{2.98}{2.04}{15 日行情\\308 只股票}
+\boxat{tf}{mod}{4.72}{2.98}{2.69}{市场门控\\双轴 Transformer}
+\boxat{ev}{mod}{4.72}{4.49}{2.69}{事件检索与校准\\量价与新闻}
+\boxat{mf}{mod}{7.96}{2.98}{2.54}{多任务融合 $F$\\隔夜、残差信号}
+\boxat{rev}{key}{11.04}{2.98}{2.43}{单向反转\\基础预测 $b$}
+\boxat{news}{mod}{1.78}{4.49}{2.04}{行情与新闻\\收盘前可见}
+\draw[arr] (px)--(tf);\draw[arr] (tf)--(mf);\draw[arr] (mf)--(rev);
+\draw[arr] (news)--(ev);\draw[arr] (ev.north)--(4.72,3.73)-|(mf.south);
+\boxat{win}{tm}{1.78}{6.64}{2.04}{5 日量价窗\\逐日移动}
+\boxat{r}{tm,minimum height=.87cm}{4.72}{6.03}{2.69}{低风险因子 $R$}
+\boxat{p}{tm,minimum height=1.00cm}{4.72}{7.24}{2.69}{收益分布 $P$\\{\capfont LightGBM $\times\,11$}}
+\boxat{mix}{tm}{7.96}{6.64}{2.54}{按近期表现\\调节分支权重}
+\boxat{h}{tm}{11.04}{6.64}{2.43}{叠加修正\\幅度校准 $c(h)$}
+\boxat{monitor}{am,minimum height=.94cm}{9.17}{4.55}{3.54}{用已兑现的 10 次结果\\判断今天是否回退}
+\boxat{out}{key,minimum height=1.45cm}{14.14}{4.55}{2.05}{逐日选择\\输出 308 个\\收益预测}
+\draw[arrg] (win.east)--++(.27,0)|-(r.west);
+\draw[arrg] (win.east)--++(.27,0)|-(p.west);
+\draw[arrg] (r.east)--(6.36,6.03)--(6.36,6.36)--(6.68,6.36);
+\draw[arrg] (p.east)--(6.36,7.24)--(6.36,6.91)--(6.68,6.91);
+\draw[arrg] (mix)--(h);
+\draw[arr] (rev.east)-|(out.north);
+\draw[arrg] (h.east)-|(out.south);
+\draw[arr] (rev.south)--++(0,.19)-|(11.63,5.67)--(11.63,6.12);
+\draw[arra] (win.north)--(1.78,5.87)--(2.94,5.87)--(2.94,5.25)--(8.33,5.25)--(8.33,5.02);
+\draw[arra,preaction={draw=white,line width=2.5pt,solid}] (monitor.east)--(out.west);
+\draw[arra] (monitor.south)--(9.17,5.49)-|(mix.north);
+\ctr{13.73}{2.66}{\capfont\bld{回退用 $b$}}
+\ctr{13.74}{6.95}{\capfont\te{正常用 $c(h)$}}
+\leftat{.79}{5.48}{\sm\te{短窗修正路径}}
+\leftat{.79}{8.04}{\capfont\color{mut}实线传递预测或特征。橙色虚线表示监测信息与控制决策。回退时，新增修正和幅度校准同时撤销。}
+}
+\cue{55}{先看上方紫色路径。双轴网络读十五天行情，事件检索再引入历史相似情形与新闻。加入隔夜、风险残差信号和单向反转后，我们得到随时可以独立使用的预测 b。下方绿色路径只用五日量价，提取低风险因子和收益分布，作为小幅修正。中间的橙色模块只看已经兑现的结果。证据太差时，最右侧直接选择上方的 b，当天三百零八只股票都跳过修正和校准。各模块分阶段训练。}{experiments/sprint13/evaluation.py；experiments/sprint16/filter16.py；experiments/sprint19/safety19.py、run19.py}
+
+\Slide{dual}{基础路径 \quad 01}{双轴注意力先读个股走势，再比较同一天的股票}{
+\boxat{xx}{mod}{1.86}{2.91}{2.18}{量价输入\\$308\times15\times11$}
+\boxat{gate}{mod}{4.66}{2.91}{2.44}{市场门控与投影\\$308\times15\times48$}
+\boxat{time}{mod}{7.59}{2.91}{2.36}{时间注意力\\$15$ 个时间步}
+\boxat{cs}{mod}{10.57}{2.91}{2.54}{截面注意力\\$308$ 只股票}
+\boxat{head}{key}{13.95}{2.91}{2.59}{拼接与线性层\\$96\rightarrow1$}
+\draw[arr] (xx)--(gate);\draw[arr] (gate)--(time);\draw[arr] (time)--(cs);\draw[arr] (cs)--(head);
+\draw[arr] (time.south)--(7.59,3.98)--(13.95,3.98)--(head.south);
+\ctr{10.72}{4.28}{\capfont\color{plum}保留个股时序表示 $u_i$}
+\sub{.78}{4.91}{时间轴 \quad 每只股票独立计算}
+\mathat{4.05}{5.88}{u_i=\tfrac12 H_{i,15}+\tfrac1{30}\sum_{k=1}^{15}H_{i,k}}
+\txt{.78}{6.64}{6.84}{\sm 末日表示和序列均值各占一半，兼顾当日变化与此前走势。}
+\sub{8.05}{4.91}{股票轴 \quad 股票之间互相比较}
+\mathat{11.57}{5.88}{v=\mathrm{Attn}_{\rm cs}(u),\qquad f_i=[u_i,\,v_i-u_i]}
+\txt{8.05}{6.64}{7.12}{\sm 把自身走势和比较后的变化量拼接。两部分各 48 维，预测头输出一个收益值。}
+\take{每个轴使用一层四头 Transformer。市场门控根据截面均值和标准差调节 11 个输入特征。}
+}
+\cue{45}{核心网络每只股票每天有十一个量价特征。先根据当天所有股票的均值和标准差调整通道权重，投影到四十八维。时间轴沿着十五天做注意力，取最后一天和十五天均值的平均，得到 u。截面轴改为沿三百零八只股票做注意力，得到 v。这里保留了图中的旁路，把原来的 u 和相对变化 v 减 u 拼成九十六维。最后由线性层预测一只股票的收益。}{research/models\_nn.py，TemporalTransformerCrossStock；outputs/revised/s4\_03/spec.json}
+
+
+\Slide{metric}{学习目标与评测}{排名只看顺序，收益预测还要控制幅度}{
+\sub{.78}{2.19}{评测 \quad 每日排名相关}
+\mathat{4.12}{3.08}{\ic_t=\corr\!\big(\rank\hat y_t,\rank y_t\big)}
+\txt{.78}{3.81}{6.8}{\sm 在当日有效股票中计算 Spearman 相关，再对 184 个交易日等权平均，得到 Rank-IC。}
+\sub{8.26}{2.19}{评测 \quad 全部股票日的均方误差}
+\mathat{11.6}{3.10}{\mse=\frac{1}{N}\sum_{(i,t)\in\mathcal V}(\hat y_{i,t+1}-y_{i,t+1})^2}
+\txt{8.26}{3.81}{6.9}{\sm 同一列预测用于两项指标。有效集合 $\mathcal V$ 共含 $N=56{,}658$ 条记录，每条记录等权。}
+\lnx{.78}{15.22}{5.03}
+\sub{.78}{5.68}{训练 \quad 双轴网络使用可微的联合损失}
+\mathat{7.95}{6.67}{\mathcal L=-\frac{1}{|\mathcal T|}\sum_{t\in\mathcal T}\corr(\hat y_t,y_t)+50\,\mse}
+\take{预测值同时放大三倍，名次不变，误差却可能增大。训练时用 Pearson 相关来近似排序目标。}
+}
+\cue{42}{我们同时考察相对次序和收益幅度。每天给股票排序，对预测名次和实际名次算相关，最后对日期等权平均。均方误差则把所有有效股票日放在一起计算。如果把一组完全正确的预测放大三倍，排序仍然正确，误差却不再为零。由于直接排序不便求导，双轴网络训练时用原始收益的皮尔逊相关加上均方误差约束，评测才计算秩相关。}{src/losses.py；outputs/revised/s4\_03/spec.json；experiments/sprint19/audit19.py}
+
+\Slide{event}{基础路径 \quad 02}{相似历史事件能纠正极端行情的预测幅度}{
+\sub{.78}{2.13}{按收盘状态分组的次日平均收益}
+\leftat{.78}{2.64}{\capfont\color{mut}测试集，单位为基点（100 个基点等于 1\%）}
+\txt{.78}{3.00}{7.7}{\sm\tb{1.43}{2.2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+行情 & 样本 & 检索前 & 检索后 & 实际\\\midrule
+近涨停收盘 &331&$-14$&\te{+113}&$+122$\\
+冲高回落 &290&$-12$&\te{$-45$}&$-38$\\
+近跌停收盘 &37&$-6$&\te{$-233$}&$-225$\\\bottomrule
+\end{tabular*}}
+\sub{9.0}{2.13}{同类事件内按相似度加权}
+\txt{9.0}{2.72}{6.15}{\sm 按日线划分 8 类事件，用 24 维量价、同群和新闻特征检索训练期样本。}
+\mathat{12.05}{4.66}{w_{ij}=\frac{e^{6\cos(z_i,z_j)}}{\sum_{k\in\mathcal N_i}e^{6\cos(z_i,z_k)}}}
+\txt{9.0}{5.47}{6.15}{\sm 将邻居的相对收益与类别均值结合，再和网络分数联合校准。}
+\leftat{.79}{6.33}{\sm\bld{测试 MSE $\times 10^4$}\quad $4.5258\rightarrow 4.5079$}
+\take{融合隔夜与残差信号后，模型 $F$ 的测试 Rank-IC 从 0.07461 升至 0.07613。}
+}
+\cue{46}{看前两行。两类股票盘中都冲高，网络原先都预测小跌。但收盘接近涨停的股票第二天平均上涨一百二十二个基点，冲高回落那一组却跌了三十八个基点。我们把训练期样本按行情分组，再根据量价、同群偏离和新闻统计找相似事件。检索后，这两组预测方向都对了。最后再引入多任务网络学到的隔夜与风险残差信号，得到固定融合模型 F。}{src/retrieval.py；outputs/presentation/results.tex；experiments/sprint13/evaluation.py}
+
+\Slide{rev}{基础路径 \quad 03}{限制反转方向后，市场状态只决定修正力度}{
+\sub{.78}{2.14}{从收盘价偏离构造反转信号}
+\mathat{4.21}{3.05}{d_i=\log(C_i/\mathrm{VWAP}_i)}
+\mathat{4.21}{4.29}{r_i=\zsc\!\left[-\tanh\!\left(\frac{d_i-\mathrm{med}_j(d_j)}{\sigma_i}\right)\right]}
+\txt{.78}{5.20}{6.93}{\sm 当收盘价相对成交均价偏高时，模型倾向于下调预测。用 15 日波动率 $\sigma_i$ 缩放，再做截面标准化。}
+\sub{8.22}{2.14}{固定划分测试 Rank-IC}
+\foreach \x/\v in {8.43/0.07,11.32/0.08,14.21/0.09}{
+ \draw[hair] (\x,2.68)--(\x,5.97);
+ \ctr{\x}{6.23}{\capfont\color{mut}\v}}
+\foreach \y/\x/\v/\n/\c in {3.29/10.202/0.07613/融合模型 $F$/mut,4.52/11.337/0.08006/趋势与反转等信号切换/plum,5.76/13.323/0.08693/仅调反转力度（补充实验）/jade}{
+ \leftat{8.53}{\y-.39}{\sm \n}
+ \draw[\c,line width=1.5pt](8.43,\y)--(\x,\y);
+ \fill[\c] (\x,\y) circle(2.1pt);
+ \leftat{\x+.18}{\y}{\sm\bfseries\color{\c}\v}}
+\mathat{7.98}{7.02}{\color{plum}b_i=F_i+0.00075\,a_t r_i,\qquad 0\leq a_t\leq 1}
+\leftat{.78}{7.93}{\sm\color{mut}市场活跃度及已有反转暴露影响 $a_t$。该补充实验在观察第 16 轮测试后提出，后续用作回退基线。}
+}
+\cue{44}{接着看成交均价。先算收盘相对当天成交均价的偏离，减去同日中位数，再按个股波动率缩放。负的双曲正切给出反转方向，并限制极端值。我们一度让模型在趋势与反转之间切换。后续补充实验只允许系数在零到一之间变动，测试排序反而提高到零点零八六九三。这个想法来自对前一组测试的分析。我们把它固定为之后的回退基线 b。}{experiments/sprint16/lab.py、filter16.py；outputs/sprint16/filter\_lock.json 和实验报告}
+
+\Slide{law}{短窗修正 \quad 01}{上涨概率和涨跌幅度共同决定预期收益}{
+\leftat{.78}{2.12}{\bodyfont 每折用 5 日窗口提取 67 个量价特征，训练 11 个 LightGBM 模型。}
+\sub{.78}{2.99}{分布分支 $P$}
+\leftat{.78}{3.62}{\sm 先把收益分成上涨、下跌和平盘三种情形。}
+\mathat{4.38}{4.48}{\E[Y\mid X]=p_+\mu_+-p_-\mu_-}
+\txt{.78}{5.14}{7.02}{\sm $p_\pm$ 是涨跌概率，$\mu_\pm$ 是相应的条件幅度绝对值。平盘贡献为零。分别标准化概率差和预期收益，再加权得到 $P$。}
+\sub{8.53}{2.99}{示例 \quad 上涨的概率更高}
+\txt{8.53}{3.48}{6.60}{\sm\tb{1.2}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule 情形 & 概率 & 条件收益\\\midrule
+上涨 &55\%&$+1.20\%$\\
+下跌 &40\%&$-1.50\%$\\
+平盘 &5\%&$0$\\\bottomrule
+\end{tabular*}}
+\ctr{11.83}{6.47}{\sm\te{$0.55\times1.2\%-0.40\times1.5\%=0.06\%$}}
+\lnx{.78}{15.22}{7.16}
+\leftat{.78}{7.82}{\bodyfont\bld{低风险分支 $R$}\qquad 另取近 5 日低波动和低振幅信号，分别按近期有效性调节权重。}
+}
+\cue{44}{再看下方绿色路径。对分布分支，先按上涨、下跌和平盘展开条件期望。两个分类模型分别估计涨跌概率，两个回归模型估计对应幅度。右侧的例子里，上涨概率比下跌高十五个百分点，但一次下跌损失更大，最终期望只有六个基点。因此我们同时保留概率差和预期收益。其余七个模型用于构建短窗对照。另外，低风险分支单独使用五日低波动和低振幅信号。}{experiments/sprint19/law19.py、monitor.py 和 safety19.py，数值示例为手算}
+
+\Slide{monitor}{短窗修正 \quad 02}{15 日窗口内，恰好能检验 10 次五日预测}{
+\leftat{.78}{2.12}{\sm 监测使用五日代理模型。若回算十天前的完整 15 日模型，最早要读到 $t-24$，超出允许范围。}
+\foreach \i in {0,...,15}{
+ \pgfmathsetmacro{\xc}{3.98+.704*\i}
+ \draw[hair!77] (\xc,3.14)--(\xc,5.72);
+ \ifnum\i=14 \ctr{\xc}{2.83}{\sm\bld{$t$}}\else
+ \ifnum\i=15 \ctr{\xc}{2.83}{\capfont\color{clay}$t{+}1$}\else
+ \ctr{\xc}{2.83}{\sz{7.1}{8}\color{mut}$-\the\numexpr14-\i\relax$}\fi\fi}
+\foreach \i/\y/\lab/\col in {0/3.49/最早一次/jade,1/4.12/第二次/jade,9/4.85/最近一次/jade,10/5.48/今日预测/plum}{
+ \leftat{.83}{\y}{\sm\bfseries\color{\col}\lab}
+ \pgfmathsetmacro{\xx}{3.98+.704*\i}
+ \fill[\col!14,rounded corners=1.5pt](\xx-.28,\y-.215) rectangle (\xx+3.096,\y+.215);
+ \foreach \j in {0,...,4}{\fill[\col] (\xx+.704*\j,\y) circle(1.6pt);}
+ \draw[->,\col,thick] (\xx+3.11,\y)--(\xx+3.37,\y);
+ \ifnum\i=10 \draw[clay,thick](\xx+3.52,\y) circle(2.8pt);
+ \else \fill[jade](\xx+3.52,\y) circle(2.8pt);\fi}
+\draw[plum,densely dashed,thin] (14.188,3.04)--(14.188,5.88);
+\leftat{.81}{6.24}{\capfont\color{mut}每条浅色带代表 5 天输入。箭头指向次日结果，实心表示已知，空心表示未知。中间省略了七个窗口。}
+\mathat{4.10}{7.13}{\Delta\ic=\ic(B+0.30x)-\ic(B)}
+\txt{8.14}{6.85}{7.06}{\sm 对每次已有结果的预测，比较将因子 $x$ 加入短窗对照 $B$ 前后的排序，估计它能带来多少额外信息。}
+}
+\cue{55}{这是时间约束最容易出错的地方。看图上第一行，从今天之前第十四天开始，连续五天做输入，下一天的结果已经知道。窗口每次向右移动一天，直到倒数第二行，预测结果正好在今天收盘兑现。最下面这一次要等到明天，不能参与评分。这样总共有十次可检验的预测。对每一次预测，我们比较短窗对照 B 加入候选因子前后的秩相关。短窗对照只能近似反映因子的价值，无法在十五天内回算十次完整主干。}{experiments/sprint19/monitor.py；experiments/sprint19/audit19.py}
+
+\Slide{veto}{在线决策与模型预选}{近期得分越过下限时，整日恢复单向反转预测}{
+\sub{.78}{2.15}{每日决策}
+\mathat{4.42}{3.06}{h_i=b_i+0.0003(0.45R_i+0.75P_i)}
+\mathat{4.53}{4.51}{\hat y_i=\begin{cases} b_i,&S_4\leq-0.6\ \text{或}\ S_{10}\leq-0.7,\\[4pt] c(h_i),&\text{其余情况。}\end{cases}}
+\txt{.78}{5.67}{7.36}{\sm $S_4$、$S_{10}$ 衡量最近 4 日和 10 日的排序贡献与误差改善。$c$ 是严格递增的幅度校准函数。}
+\sub{8.86}{2.15}{在历史数据上确定规则}
+\foreach \y/\n/\lab in {3.04/761/项候选及基准,4.36/70/项通过两条路线的历史筛选,5.68/1/项按最弱月表现选出}{
+ \leftat{8.91}{\y}{\sz{17}{20}\bld{\n}}
+ \leftat{10.35}{\y}{\sm\lab}}
+\txt{8.91}{6.34}{6.23}{\capfont\color{mut}固定 77 日，滚动 318 日，末四个月重合。}
+\lnx{.78}{15.22}{7.21}
+\leftat{.78}{7.82}{\sm\color{amber}本轮测试前已锁定主方案和消融对照。同一测试期此前已用于多轮研究，仍需独立新样本验证。}
+}
+\cue{49}{在单向反转 b 上加两个修正，得到 h。除了刚才的排序变化，监测还会扣掉已有信号重复的部分，并考察误差改善。四日或十日得分只要有一个过低，当天就直接输出 b，否则应用严格递增的幅度校准。系数和门槛在历史数据上筛选。七百六十一项中有七十项通过，我们选两条路线中最弱月份得分最高的方案。本轮先锁定再评测，但之前看过相同测试期，所以还需要新数据验证。}{outputs/sprint19/freeze.log、freeze.json；experiments/sprint19/run19.py、safety19.py}
+
+
+\Slide{result}{实验结果 \quad 固定划分}{测试 Rank-IC 为 0.08737，MSE 比全零预测低 0.44\%}{
+\leftat{.78}{2.13}{\sm 全部结果使用相同的 184 个评分日。表内 MSE 乘以 $10^4$，向下箭头表示越低越好。}
+\txt{.78}{2.61}{8.62}{\sm\tb{1.07}{2.3}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule 固定划分的测试方案 & Rank-IC $\uparrow$ & MSE $\times 10^4\downarrow$\\\midrule
+全零预测 & 无定义 &4.5225\\
+Ridge 拟合收益 &0.0343&4.6344\\
+Ridge 拟合排名 &0.0609&4.5393\\
+双轴 Transformer &0.0726&4.5289\\
+双轴模型加事件检索与校准 &0.07461&4.50790\\
+融合隔夜与残差信号 $F$ &0.07613&4.506911\\
+单向反转 $b$ &0.08693&\bld{4.502535}\\
+\te{完整预选模型} &\te{0.08737}&\te{4.502562}\\\bottomrule
+\end{tabular*}}
+\sub{10.02}{2.98}{验证期与测试期}
+\leftat{10.02}{3.78}{\sz{14.5}{18}\bld{$0.09909\rightarrow 0.08737$}}
+\txt{10.02}{4.47}{5.10}{\sm 验证期均值超过 0.09，测试期低于这一研究目标。}
+\txt{10.02}{5.88}{5.12}{\sm 相对单向反转，完整模型的 Rank-IC 增加 0.00044，MSE 略高。}
+\take{在相同 74 个量价特征下，只将 Ridge 的拟合目标换成排名，Rank-IC 就提高了 0.0266。}
+}
+\cue{42}{先看固定划分。只把岭回归的目标从收益改为排名，秩相关就从零点零三四三升到零点零六零九。双轴注意力再把它推到零点零七二六。加入事件检索和反转后，均方误差也低于全零预测。最后一行是锁定的完整模型，排序为零点零八七三七，均方误差比全零低约百分之零点四四。和单向反转相比，完整模型排序只多了零点零零零四四，误差还略高。}{outputs/presentation/results.tex；outputs/sprint13/实验报告.md；outputs/sprint19/fixed\_test.csv、freeze.log}
+
+\Slide{ablate}{消融实验 \quad 固定划分}{关闭回退后，测试 Rank-IC 从 0.08737 降至 0.08621}{
+\leftat{.78}{2.12}{\sm 左侧为各方案得分。右侧为完整模型减去各对照的 Rank-IC，线段表示 95\% 配对区间。}
+\leftat{.78}{2.87}{\sm\bld{方案}}\rightat{5.5}{2.87}{\sm\bld{Rank-IC}}\rightat{8.25}{2.87}{\sm\bld{MSE $\times 10^4$}}
+\ctr{11.94}{2.87}{\sm\bld{完整模型的 Rank-IC 增量}}
+\lnx{.78}{15.2}{3.17}
+\leftat{.78}{3.51}{\sm\te{完整预选模型}}\rightat{5.5}{3.51}{\sm\te{0.08737}}\rightat{8.25}{3.51}{\sm\te{4.502562}}
+\foreach \x/\lab in {9.26/{$-0.002$},11.12/{$0$},12.98/{$+0.002$},14.84/{$+0.004$}}{
+\draw[hair] (\x,3.85)--(\x,6.93);\ctr{\x}{3.55}{\capfont\color{mut}\lab}}
+\draw[mut,dashed,line width=.55pt](11.12,3.85)--(11.12,6.93);
+\foreach \y/\n/\i/\m/\lo/\v/\hi/\cc in {
+4.14/关闭整日回退/0.08621/4.502831/.082/1.158/1.441/jade,
+4.75/关闭在线调权/0.08671/4.504771/-1.557/.661/3.170/plum,
+5.36/去掉分布修正/0.08730/4.502559/-1.075/.066/1.477/plum,
+5.97/去掉低风险修正/0.08710/4.502006/-1.221/.273/1.939/plum,
+6.58/仅用单向反转/0.08693/4.502535/-2.030/.439/3.351/plum}{
+\leftat{.78}{\y}{\sm\n}\rightat{5.5}{\y}{\sm\i}\rightat{8.25}{\y}{\sm\m}
+\draw[\cc,line width=1.05pt,|-|] (11.12+.93*\lo,\y)--(11.12+.93*\hi,\y);
+\fill[\cc] (11.12+.93*\v,\y) circle (2.15pt);}
+\lnx{.78}{15.2}{7.05}
+\leftat{.78}{7.45}{\capfont\color{mut}同日配对，按 15 个连续交易日成块重采样 10,000 次。区间未校正多轮搜索。}
+\leftat{.78}{7.98}{\sm\te{相对始终修正，回退带来正增量。相对单向反转，区间跨零，尚不能确认整体优势。}}
+}
+\cue{48}{为了单独检验回退，我们让同一个模型每天都启用修正。请看右图第一行。开启回退以后，秩相关增加零点零零一一六，配对区间在零的右侧。但最下面一行换成更简单的单向反转，区间就跨过零。这是两个不同的问题。还有一个反例，去掉低风险修正反而降低了误差。区间没有校正多轮搜索，因此我们把这组结果作为进一步验证的依据。}{outputs/sprint19/fixed\_test.csv 与 paired.csv，block=15；experiments/sprint19/diagnose19.py}
+
+\Slide{months}{跨月稳定性}{九个月的 Rank-IC 都为正，只有前三个月高于 0.09}{
+\sub{.78}{2.15}{固定模型的月均 Rank-IC}
+\foreach \v/\lab in {0/0.00,.05/0.05,.10/0.10,.15/0.15,.20/0.20}{
+\draw[hair] (1.7,6.77-19.6*\v)--(10.07,6.77-19.6*\v);
+\rightat{1.53}{6.77-19.6*\v}{\capfont\color{mut}\lab}}
+\foreach \i/\v/\m/\c in {0/.184685/5/jade,1/.095870/6/jade,2/.097895/7/jade,3/.061577/8/plum,4/.050534/9/plum,5/.081622/10/plum,6/.080557/11/plum,7/.062357/12/plum,8/.082128/1/plum}{
+ \pgfmathsetmacro{\xx}{2.19+.921*\i}
+ \fill[\c] (\xx-.28,6.77) rectangle (\xx+.28,6.77-19.6*\v);
+ \ctr{\xx}{7.08}{\capfont\m 月}}
+\draw[amber,dashed,thick] (1.7,5.006)--(10.07,5.006);
+\rightat{9.99}{4.72}{\capfont\color{amber}目标 0.09}
+\ctr{2.19}{2.92}{\capfont\te{0.1847}}\ctr{5.874}{5.53}{\capfont\bld{0.0505}}
+\sub{10.77}{2.15}{连续三段的日均值}
+\foreach \y/\m/\v in {3.05/5--7 月/0.12384,3.87/8--10 月/0.06321,4.69/11 月至次年 1 月/0.07429}{
+\leftat{10.77}{\y}{\sm\m}\rightat{15.16}{\y}{\sm\bfseries\v}}
+\lnx{10.77}{15.18}{5.14}
+\txt{10.77}{5.58}{4.4}{\sm 去掉最强的 5 月，日均 Rank-IC 降至 \bld{0.07616}。}
+\leftat{.82}{7.82}{\sm\te{2025 年 8 至 10 月距目标仍差 0.02679。全期均值掩盖了中间三个月的弱表现。}}
+}
+\cue{40}{看月份分布，左侧五月抬高了整个测试期的平均分。拿掉五月之后，只剩零点零七六一六。中间八到十月的日均秩相关为零点零六三二一，离目标还差零点零二六七九，比全期缺口大得多。所有月份保持正相关是一项观察，但我们自己规定的更严格目标还要求三个时段各自过线，这一点没有做到。}{outputs/sprint19/impact.csv、fixed\_test.csv；outputs/sprint15/实验报告.md 的稳定性定义}
+
+\Slide{endtalk}{结论与局限}{回退能减轻部分失效损失，跨月泛化仍需验证}{
+\leftat{.8}{2.33}{\bodyfont\bld{固定划分的测试结果}}
+\leftat{.76}{3.37}{\sz{25}{27}\bld{0.08737}}
+\leftat{5.61}{3.37}{\sz{25}{27}\bld{0.00045026}}
+\leftat{11.69}{3.37}{\sz{25}{27}\te{24 / 37}}
+\leftat{.8}{4.19}{\sm Rank-IC}
+\leftat{5.65}{4.19}{\sm 次日对数收益 MSE}
+\leftat{11.71}{4.19}{\sm 回退日中排序改善的天数}
+\lnx{.78}{15.2}{4.87}
+\leftat{.8}{5.62}{\bodyfont\bld{方法}}\leftat{2.33}{5.62}{\bodyfont 双轴网络学习个股与市场的相对关系，在线监测决定何时撤销新增修正。}
+\leftat{.8}{6.52}{\bodyfont\bld{局限}}\leftat{2.33}{6.52}{\bodyfont 整体优势仍有不确定性，尤其是 8 至 10 月。排序得分不能直接换算成交易收益。}
+\leftat{.8}{7.42}{\bodyfont\bld{后续}}\leftat{2.33}{7.42}{\bodyfont 锁定现有规则，在未参与开发的新月份复测，同时记录回退的误判与漏判。}
+\rightat{15.2}{8.04}{\sm\te{谢谢各位老师，欢迎提问。}}
+}
+\cue{32}{最后，固定模型在测试集上的秩相关为零点零八七三七，均方误差约为万分之四点五。三十七个回退日中，二十四天排序改善。回退有助于减少部分损失，但整套模型相对简单反转的优势仍不确定。接下来最有价值的实验是固定现有规则，观察全新月份的表现。谢谢各位老师。}{outputs/sprint19/实验报告.md；outputs/sprint19/concentration.csv}
+
+
+\appendix
+\Slide{index}{备答索引}{模型细节与补充实验}{
+\sub{.81}{2.27}{方法与公式}
+\sub{8.36}{2.27}{实验与可信度}
+\foreach \n/\y/\lab/\id in {02/3.16/市场门控与网络训练参数/net,03/4.04/多任务分解与固定模型融合/auxiliary,04/4.92/收益分布与 11 个学习任务/tails,05/5.80/监测得分与误差增量推导/deriv,06/6.68/分支调权与单调校准/calib}{
+\leftat{.82}{\y}{\sm\color{mut}\n}\leftat{1.57}{\y}{\jump{\id}{\lab}}}
+\foreach \n/\y/\lab/\id in {07/3.16/新闻错配与因子反向/shift,08/4.04/固定划分与滚动扩展/rolling,09/4.92/逐月回退效果与配对区间/pairs,10/5.80/历史预选与时间边界审计/audit,11/6.68/误差减半目标与线性拟合下界/limit}{
+\leftat{8.38}{\y}{\sm\color{mut}\n}\leftat{9.10}{\y}{\jump{\id}{\lab}}}
+\lnx{.8}{15.15}{7.24}
+\leftat{.81}{7.85}{\sm\jump{arch}{整体架构}\qquad\jump{monitor}{15 日窗口}\qquad\jump{ablate}{消融实验}\qquad\jump{months}{跨月表现}\qquad\jump{endtalk}{返回结论}}
+}
+\cue{0}{本页可以点击跳转。若问题涉及最终架构，先回到第 3 页。若涉及成绩可信度，优先看配对区间和时间边界。}{按模型实现和实验主题编排}
+
+\Slide{net}{备答 \quad 双轴 Transformer}{市场信息如何进入个股的时序表示？}{
+\sub{.78}{2.12}{输入特征与市场门控}
+\txt{.78}{2.66}{7.54}{\sm 11 个特征包括收盘与成交均价收益、日内与隔夜收益、振幅、上下影线、收盘位置、收盘相对均价偏离、对数成交量及对数成交额。}
+\mathat{4.57}{4.68}{g_t=2\,\sigma\!\big(W_2\,\mathrm{GELU}(W_1[\mu_t,s_t])\big)}
+\mathat{4.57}{5.56}{X'_{i,t}=g_t\odot X_{i,t}}
+\txt{.78}{6.21}{7.57}{\sm $\mu_t,s_t$ 为每一通道的截面均值与标准差，$\sigma$ 是 Sigmoid。门控值在 0 和 2 之间，偏置项略去。}
+\sub{8.99}{2.12}{主干实际配置}
+\txt{8.99}{2.63}{6.18}{\sm\tb{1.10}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule 隐藏维度 / 注意力头 &48 / 4\\
+每层前馈宽度 &96\\
+时间层 / 截面层 &1 / 1\\
+Dropout &0.25\\
+学习率 &0.0012\\
+每批交易日数 &32\\
+最多训练轮数 / 早停耐心值 &20 / 6\\
+初始化种子 &42、1024\\\bottomrule
+\end{tabular*}}
+\ctr{7.93}{7.82}{\bodyfont\bld{两个轴均使用缩放点积注意力}\qquad $\mathrm{Attention}(Q,K,V)=\mathrm{softmax}(QK^\top/\sqrt{d_k})V$}
+}
+\cue{0}{先对同一天所有股票的特征求均值和标准差。拼成二十二维向量后，门控网络为每个特征通道输出权重。投影后每个注意力头的维度是十二。时间和股票注意力各有自己的参数。这里列的是核心网络，辅助多任务网络配置不同。}{src/features.py；research/models\_nn.py；outputs/revised/s4\_03/spec.json}
+
+\Slide{auxiliary}{备答 \quad 分阶段融合}{为什么保留隔夜与风险残差分支？}{
+\mathat{8}{2.56}{\log\frac{C_{t+1}}{C_t}=\underbrace{\log\frac{O_{t+1}}{C_t}}_{\text{隔夜收益}}+\underbrace{\log\frac{C_{t+1}}{O_{t+1}}}_{\text{日内收益}}}
+\sub{.79}{3.92}{四头辅助网络}
+\txt{.79}{4.39}{7.09}{\sm 共享双轴表示，分别学习全日、隔夜、日内和风险残差的截面排名。次日开盘与收盘价格只用于构造训练标签。}
+\txt{8.36}{3.73}{6.85}{\sm\tb{1.08}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule 第 13 轮对照 & 测试 Rank-IC\\\midrule
+普通成对排序 &0.05672\\
+遮盖预训练 &0.05815\\
+四头多任务 &0.06788\\
+\te{隔夜与残差融合} &\te{0.07613}\\\bottomrule
+\end{tabular*}}
+\mathat{8.03}{7.05}{F=s-0.30\,\clip(s,-0.0016,0.0016)+0.00008\,(O^\ast+D^\ast)}
+\leftat{.81}{7.95}{\sm\color{mut}$s$ 是事件校准后的预测，$O^\ast,D^\ast$ 是标准化的隔夜和风险残差信号。收益可加，排名不能直接相加。}
+}
+\cue{0}{在恒等式里乘除同一个次日开盘价，即可拆出日内和隔夜部分。多任务网络的四个预测头共用编码器。单独使用多任务模型未超过事件检索，因此只将互补分支加入基础预测，收缩普通预测的幅度，同时保留尾部差异。}{experiments/sprint13/multitask.py 与 evaluation.py；outputs/sprint13/实验报告.md}
+
+\Slide{tails}{备答 \quad 分布建模}{11 个模型分别估计方向、幅度、分位和均值}{
+\txt{.79}{2.03}{14.45}{\sm\tb{1.16}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}cll@{}}
+\toprule 数量& 训练任务 & 用途\\\midrule
+2 & 分别估计上涨与下跌概率 & 净方向概率 $p_+-p_-$\\
+2 & 在涨、跌子集回归绝对收益幅度 & 构造期望收益 $p_+\mu_+-p_-\mu_-$\\
+5 & 预测收益百分位超过五个阈值的概率 & 估计期望百分位，构造短窗对照\\
+2 & 直接回归收益与百分位 & 与分布估计共同构造对照\\\bottomrule
+\end{tabular*}}
+\sub{.79}{5.45}{百分位 $U\in[0,1]$ 的尾概率积分}
+\mathat{8.01}{6.47}{U=\int_0^1\mathbf 1_{\{U>u\}}\,du\qquad\Longrightarrow\qquad \E[U\mid X]=\int_0^1\pp(U>u\mid X)\,du}
+\txt{.8}{7.30}{14.37}{\sm 将 10\%、25\%、50\%、75\%、90\% 五个阈值对应的超越概率按降序重排，加上两端后用梯形法积分。最终 $P$ 只直接融合净方向概率和期望收益。}
+}
+\cue{0}{对零到一之间的变量，指示函数从零积分到该变量恰好得到自身。交换期望和积分，就能用多个二分类器估计期望百分位。如果涨跌概率之和大于一，先同比归一，其余概率质量留给平盘。对照模型还引入反转与缩量。}{experiments/sprint19/law19.py；monitor.py 中的 law 与 monitor}
+
+\Slide{deriv}{备答 \quad 监测推导}{如何衡量因子在已有预测之外的贡献？}{
+\sub{.79}{2.12}{去除与对照重合的部分}
+\mathat{4.55}{3.02}{J=\ic(x)-\rho_{\rm rank}(x,B)\,\ic(B)}
+\txt{.8}{3.66}{7.17}{\sm 将标准化因子秩投影到对照秩上，取残差与真实收益秩的内积均值。残差未再次标准化。}
+\sub{8.5}{2.12}{误差改善}
+\mathat{11.86}{3.02}{e^2-(e-\delta r)^2=2\delta re-\delta^2 r^2}
+\txt{8.5}{3.66}{6.66}{\sm $e$ 为分布均值预测的残差，$r$ 为标准化因子秩，$\delta=0.0002$。截面均值乘 $10^6$ 得到 $\Delta E$。}
+\lnx{.8}{15.19}{5.04}
+\mathat{8}{5.98}{H=J+1.5\,\Delta\ic+0.12\,\Delta E,\qquad s_n=\frac{\sqrt{n}\,\overline H_n}{\mathrm{sd}_{10}(H)+0.03},\quad n\in\{4,10\}}
+\txt{.8}{6.94}{14.38}{\sm 分别在低风险组、反转缩量组内取平均再标准化。用当日收益分散度决定后者权重 $\lambda$，得到 $S_n=(1-\lambda)s_n^{\rm risk}+\lambda s_n^{\rm flow}$。两个窗口均用 10 日标准差。}
+}
+\cue{0}{低风险组包含低波动、低振幅、缩量低振幅。另一组包含三日反转、当日反转和缩量。后一组权重等于当日收益截面标准差减去 0.012 后除以 0.012，再限制在零到一。评分阈值是预选规则，不是显著性检验的临界值。}{experiments/sprint19/monitor.py 与 safety19.py，brakes 函数}
+
+\Slide{calib}{备答 \quad 预测尺度}{分支权重改变排序，单调校准只改变收益幅度}{
+\sub{.78}{2.15}{修正前的分支权重}
+\mathat{4.41}{3.07}{R=\tfrac12(w_\sigma x_{\rm low}+w_A x_{\rm range})}
+\mathat{4.41}{4.03}{P=\tfrac12\big[w_p\zsc(p_+-p_-)+w_y\zsc(\hat\mu)\big]}
+\txt{.8}{4.78}{7.13}{\sm 低风险信号在近期证据不足时减权。分布信号采用反向权重，近期边际贡献越强，新增权重越小。}
+\sub{8.60}{2.15}{分段线性校准}
+\mathat{11.94}{3.07}{q=\clip(h,-0.002,0.002)}
+\mathat{11.94}{4.03}{c(h)=0.95q+1.10(h-q)}
+\txt{8.61}{4.78}{6.55}{\sm 区间内部斜率为 0.95，外部为 1.10，函数连续且严格递增。回退日完全跳过校准。}
+\lnx{.8}{15.19}{6.34}
+\leftat{.8}{7.01}{\bodyfont\bld{固定模型实测}\qquad 校准前后 Rank-IC 均为 0.08737。}
+\leftat{.8}{7.78}{\bodyfont MSE $\times 10^4$ 从 4.503069 降至 4.502562，改善幅度有限。}
+}
+\cue{0}{低风险分支将低波动和低振幅先各自加权再平均。分布分支的两个权重都等于零点五减去零点五五倍的近期标准化边际贡献，再限制在零到一。最终校准只在启用新增修正时使用。由于各段斜率均为正，当日名次保持不变。}{experiments/sprint19/policies.py、safety19.py；outputs/sprint19/fixed\_test.csv 的 raw、selected}
+
+
+\Slide{shift}{备答 \quad 对照实验}{新闻错配后效果仍在，低风险因子也会反向}{
+\sub{.78}{2.1}{股票与新闻的对应关系重要吗？}
+\txt{.78}{2.69}{6.95}{\sm\tb{1.25}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule 第 14 轮固定模型 & 测试 Rank-IC\\\midrule
+公司名附近的摘要 &0.07785\\
+新闻标题 &0.07739\\
+循环错配股票与摘要 &\bld{0.07826}\\
+连接强度等统计量与本股收益 &0.07799\\\bottomrule
+\end{tabular*}}
+\txt{.8}{5.99}{6.92}{\sm 同群与本股的收益差本身就含反转信息。随机错配后分数没有下降，因此无法把提升归因于新闻语义。}
+\sub{8.29}{2.1}{低风险因子的方向稳定吗？}
+\txt{8.29}{2.69}{6.91}{\sm\tb{1.25}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule 测试时段 & 低下行波动 & 低特有波动\\\midrule
+5--7 月&0.02925&0.06593\\
+8--10 月&\textcolor{clay}{$-0.00559$}&\textcolor{clay}{$-0.01002$}\\
+11 月至次年 1 月&0.01372&0.02096\\\bottomrule
+\end{tabular*}}
+\txt{8.29}{5.51}{6.91}{\sm 右表是单因子的 Rank-IC。第 18 轮滚动模型相对反转基线的增量下降中，约 96\% 来自四类行情内的表现变化。}
+\take{这些对照促使我们直接建模价格反转，并每天监测因子的边际贡献。}
+}
+\cue{0}{新闻错配是为了检验语义能否独立解释提升。另一项实验按市场涨跌与分散度分成四类。将历史各组增量按测试期频率重新加权，滚动增量从 0.00586 变为 0.00531，实际为负 0.00751。组内项占落差约百分之九十六。这只是算术分解，无法单独证明因果。}{outputs/sprint14/实验报告.md；outputs/sprint18/drift.csv 和 shift.csv}
+
+\Slide{rolling}{备答 \quad 评测口径}{滚动扩展可以使用前期已兑现收益，须与固定划分分列}{
+\leftat{.78}{2.13}{\sm 固定路线在测试期不重训。滚动主干从 5 月、8 月、11 月分别预测一段，后续折可使用更早的测试行情。}
+\txt{.78}{2.65}{14.45}{\sm\tb{1.13}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule 对照方案 & 固定 Rank-IC & 固定 MSE $\times10^4$ & 滚动 Rank-IC & 滚动 MSE $\times10^4$\\\midrule
+第 16 轮单向反转补充 &0.08693&4.502535&\bld{0.08867}&4.500744\\
+第 17 轮图模型与鲁棒训练 &0.08424&4.502779&0.08513&4.501227\\
+第 18 轮新闻与风险 &0.08375&4.504178&0.08116&4.502582\\
+\te{第 19 轮完整预选} &\te{0.08737}&4.502562&\te{0.08808}&4.500897\\
+第 19 轮去掉低风险修正 &0.08710&4.502006&0.08865&4.500393\\\bottomrule
+\end{tabular*}}
+\txt{.8}{6.32}{14.36}{\sm 两条路线的主干也不同，分差不能单独归因于重训。第 19 轮新增树模型均只训练到 2024 年末。}
+\leftat{.8}{7.78}{\sm\color{amber}第 14 轮滚动搜索曾得到 0.09200，属于查看测试结果后的探索值，未用作预选成绩。}
+}
+\cue{0}{固定模型作为课程的主要比较，滚动作为扩展研究。第十九轮两个模型的中间三个月都没有过线。第十六轮单向反转也是事后补充思路。模型比较需要同时看训练边界、预选方式以及各轮是否看过同一测试集。}{outputs/sprint14、sprint16 至 sprint19 的实验报告；outputs/sprint19/rolling\_test.csv}
+
+\Slide{pairs}{备答 \quad 反事实检验}{回退的增量分散在六个月，9 月出现误判}{
+\sub{.8}{2.1}{固定模型逐月增量}
+\leftat{.8}{2.6}{\capfont\color{mut}启用回退减去始终修正，Rank-IC 增量乘以 1,000}
+\foreach \k in {-1,0,1,2,3,4,5}{
+\draw[hair] (1.34,5.96-.535*\k)--(8.30,5.96-.535*\k);
+\rightat{1.19}{5.96-.535*\k}{\capfont $\k$}}
+\foreach \i/\v/\m/\col in {0/4.946/5/jade,1/1.558/6/jade,2/-.484/7/clay,3/2.093/8/jade,4/-.793/9/clay,5/1.849/10/jade,6/-.284/11/clay,7/1.634/12/jade,8/.485/1/jade}{
+\pgfmathsetmacro{\xx}{1.76+.762*\i}
+\fill[\col] (\xx-.235,5.96) rectangle (\xx+.235,5.96-.535*\v);
+\ctr{\xx}{6.87}{\capfont\m 月}}
+\sub{8.95}{2.12}{全期 Rank-IC 增量}
+\leftat{8.95}{2.79}{\sm\bld{相对始终开启修正}}
+\leftat{8.95}{3.40}{\sm $+0.00116$\quad $[+0.00008,+0.00144]$}
+\leftat{8.95}{4.21}{\sm\bld{相对仅用单向反转}}
+\leftat{8.95}{4.83}{\sm $+0.00044$\quad $[-0.00203,+0.00335]$}
+\txt{8.95}{5.43}{6.21}{\sm 区间来自 15 日移动块配对重采样。回退日中，24 天排序改善，21 天均方误差下降。}
+\take{去掉 5 月，回退仍带来 0.00072 的增量。9 月回退 6 次，月均 Rank-IC 反而下降 0.00079。}
+}
+\cue{0}{图里画的是同一模型有无回退的差，绿色表示回退使当月排名更好。五月六日单日贡献了固定路线总净增量的约百分之二十八。剔除五月结果仍为正。九月则提示监测的错误判断有成本。区间未修正多次筛选。}{outputs/sprint19/impact.csv、concentration.csv、paired.csv}
+
+\Slide{audit}{备答 \quad 评估可信度}{如何避免未来信息进入预测，如何检查选模敏感性？}{
+\sub{.78}{2.2}{时间边界}
+\txt{3.98}{1.99}{11.19}{\sm 新闻归入发布后首个可见收盘时点，按股票、日期和标题前缀去重。原始 1,145,620 条中，排除末次收盘后的 938 条，合并重复记录 123,056 条。}
+\lnx{.78}{15.20}{3.30}
+\sub{.78}{3.94}{历史前推}
+\txt{3.98}{3.67}{11.16}{\sm 四个历史折分别始于 2024 年 1、5、9 月和 2025 年 1 月。若首个预测日为 $i$，最后训练标签在 $i-11$ 兑现，留出 $i-10$ 至 $i-1$ 的监测输入。}
+\lnx{.78}{15.20}{4.96}
+\sub{.78}{5.56}{候选筛选}
+\txt{3.98}{5.28}{11.16}{\sm 两条历史路线的 Rank-IC 均需超过 0.09，MSE 低于单向反转，多数月份和四类行情的排序均须改善，滚动四段也要改善。删月重选 16 次，8 次选回原方案。}
+\lnx{.78}{15.20}{6.62}
+\sub{.78}{7.22}{独立复算}
+\txt{3.98}{6.98}{11.18}{\sm 逐个重建 505 个 15 日窗口，核对两条路线各 16 列预测。触发回退时，逐股输出与单向反转完全一致。评测前不使用次日交易状态。}
+}
+\cue{0}{新闻清洗后共保留一百零二万一千六百二十六条。按涨跌与收益分散度是否大于百分之一点八分为四种行情。删去一个历史月后，原方案有十一次仍合格，八次再次入选，两次没有方案通过。这反映了对样本构成的敏感性。}{README.md；outputs/sprint19/audit.log、sensitivity.csv、screen.csv；experiments/sprint19/README.md}
+
+\Slide{limit}{备答 \quad 误差下界}{仅调整已有预测的固定线性权重，能让 MSE 减半吗？}{
+\sub{.78}{2.22}{事后最小二乘诊断}
+\mathat{4.43}{3.29}{E_{\min}=\min_{w,b}\frac{1}{N}\|y-Xw-b\mathbf 1\|_2^2}
+\txt{.79}{4.23}{7.26}{\sm $X$ 的每一列是一组已有预测或中间分数。允许使用真实测试标签，所有日期与股票共用全局权重和截距。}
+\txt{.79}{5.87}{7.12}{\sm 这一诊断只保存最小残差。因为使用了测试标签，得到的权重不能作为预测方案。}
+\sub{8.72}{2.22}{第 13 轮预测矩阵}
+\txt{8.72}{2.95}{6.52}{\sm\tb{1.30}{2}%
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule 允许使用的输入 & MSE $\times 10^4$\\\midrule
+48 组固定预测 &4.46087\\
+71 组全部预测 &4.45630\\
+含中间分数共 157 列 &\bld{4.42285}\\\midrule
+原滚动基线减半目标 &2.25187\\\bottomrule
+\end{tabular*}}
+\leftat{.8}{7.82}{\sm\te{最小残差仍高于减半目标。下界只适用于这组输入的固定线性组合，不能外推到新信息或非线性模型。}}
+}
+\cue{0}{这是一项对既有线性组合能力的事后检查，不能当作模型表现，也没有给出股票预测本身的理论下界。基准是原滚动 RM，秩相关翻倍目标约为 0.16389，均方误差减半目标为万分之二点二五一八七，实验没有达到。}{outputs/sprint13/实验报告.md，事后最小二乘诊断}
+
+\end{document}

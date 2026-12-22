@@ -1,0 +1,85 @@
+[
+  {
+    "exp_id": "s5_01_transformer_newsgate_deid_nodecay",
+    "track": "news",
+    "hypothesis": "Apples-to-apples multimodal test on top of s4_03 (+0.0830, NO time-decay): Sparse Gated Residual News Branch fed ONLY de-identified pure event NLP features improves Val IC/ICIR without Train sector memorization.",
+    "family": "nn",
+    "feature_set": "price_deid_news",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn_newsgate",
+      "n_price_features": 11,
+      "news_dim": 16,
+      "market_gate": true,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s5_02_transformer_csattn_gated_5seed",
+    "track": "arch",
+    "hypothesis": "Scaling our Val Champion s4_03 (Market-Gated Dual-Axis Temporal+CrossStock Transformer, no decay) to 5 independent seeds reduces variance and further improves Val Rank-IC & ICIR.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024, 2026, 7, 99],
+    "params": {
+      "arch": "transformer_csattn",
+      "market_gate": true,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s5_03_ensemble_final_3family",
+    "track": "ensemble",
+    "hypothesis": "Val-optimized 3-family blend with gentler shrinkage (weight_l2=0.002) lets the 5-seed Market-Gated Dual Transformer take appropriately higher weight alongside Ridge_CSRank and LGBM_CSRank.",
+    "family": "ensemble",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "members": [
+        "s5_02_transformer_csattn_gated_5seed",
+        "s1_02_ridge_csrank_price",
+        "s1_03_lgbm_csrank_3seed"
+      ],
+      "blend_mode": "val_opt",
+      "weight_l2": 0.002
+    }
+  },
+  {
+    "exp_id": "s5_04_ensemble_multimodal_4model",
+    "track": "ensemble",
+    "hypothesis": "4-model multimodal ensemble combining 5-seed Dual Transformer + De-Identified NewsGate Transformer + Ridge_CSRank + LGBM_CSRank maximizes cross-family and multimodal diversity.",
+    "family": "ensemble",
+    "feature_set": "price_deid_news",
+    "target_mode": "raw",
+    "seeds": [42],
+    "params": {
+      "members": [
+        "s5_02_transformer_csattn_gated_5seed",
+        "s5_01_transformer_newsgate_deid_nodecay",
+        "s1_02_ridge_csrank_price",
+        "s1_03_lgbm_csrank_3seed"
+      ],
+      "blend_mode": "val_opt",
+      "weight_l2": 0.002
+    }
+  }
+]

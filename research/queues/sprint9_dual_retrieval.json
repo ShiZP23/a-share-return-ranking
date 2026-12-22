@@ -1,0 +1,100 @@
+[
+  {
+    "exp_id": "s9_01_dualtf_static11_gate",
+    "track": "arch",
+    "hypothesis": "Occam's Razor Gate Ablation: Tests whether an 11-parameter pure static soft channel weight g=2*sigmoid(theta) matches s4_03's input-dependent Market Gate, isolating static channel reweighting vs tail-clipping dynamic gating.",
+    "family": "nn",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "arch": "transformer_csattn",
+      "static_gate": true,
+      "market_gate": false,
+      "loss": "ic_mse",
+      "hidden_dim": 48,
+      "n_heads": 4,
+      "dropout": 0.25,
+      "epochs": 20,
+      "batch_days": 32,
+      "lr": 0.0012,
+      "patience": 6,
+      "mse_weight": 50.0
+    }
+  },
+  {
+    "exp_id": "s9_02_dualtf_risk_mag_cal",
+    "track": "loss",
+    "hypothesis": "Step 1 of Retrieval Ablation: Volatility-conditioned risk & magnitude calibration (OOS slope shrinkage + 15d volatility scaling) on s4_03 reduces return-magnitude MSE without distorting cross-sectional ranking.",
+    "family": "retrieval",
+    "feature_set": "price",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "base_exp_id": "s4_03_transformer_csattn_gated_only",
+      "use_peer": false,
+      "use_event": false,
+      "use_vol_risk": true
+    }
+  },
+  {
+    "exp_id": "s9_03_dualtf_peer_retrieval",
+    "track": "feature",
+    "hypothesis": "Step 2 of Retrieval Ablation (Peer-Stock Graph Retrieval): Train-only return-correlation peer graph + 15d-purged OOF peer-relative deviation specialist captures peer lead-lag & divergence to improve Rank-IC.",
+    "family": "retrieval",
+    "feature_set": "price_news",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "base_exp_id": "s4_03_transformer_csattn_gated_only",
+      "use_peer": true,
+      "use_event": false,
+      "use_vol_risk": true
+    }
+  },
+  {
+    "exp_id": "s9_04_dualtf_event_retrieval",
+    "track": "arch",
+    "hypothesis": "Step 3 of Retrieval Ablation (Historical Event Analog Retrieval): Board-aware 8-bucket A-share event memory (resolving limit-up/down order-flow censoring & broken-limit reversals) slashes MSE below Zero while boosting Rank-IC.",
+    "family": "retrieval",
+    "feature_set": "price_news",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "base_exp_id": "s4_03_transformer_csattn_gated_only",
+      "use_peer": false,
+      "use_event": true,
+      "use_vol_risk": true
+    }
+  },
+  {
+    "exp_id": "s9_05_dualtf_peer_event_full",
+    "track": "arch",
+    "hypothesis": "Full Dual Historical Retrieval (DualTF + Peer-Stock Graph + Historical Event Analog Retrieval + Risk/Magnitude Calibration): Jointly achieves new Val Rank-IC & MSE records under strict Train-only memory.",
+    "family": "retrieval",
+    "feature_set": "price_news",
+    "target_mode": "raw",
+    "seeds": [42, 1024],
+    "params": {
+      "base_exp_id": "s4_03_transformer_csattn_gated_only",
+      "use_peer": true,
+      "use_event": true,
+      "use_vol_risk": true
+    }
+  },
+  {
+    "exp_id": "s9_06_dualtf_5seed_peer_event",
+    "track": "arch",
+    "hypothesis": "Multi-seed robustness verification: Full Dual Historical Retrieval (Peer + Event + Risk/Magnitude Calibration) applied to 5-seed Market-Gated DualTF (s5_02).",
+    "family": "retrieval",
+    "feature_set": "price_news",
+    "target_mode": "raw",
+    "seeds": [42, 1024, 2026, 7, 99],
+    "params": {
+      "base_exp_id": "s5_02_transformer_csattn_gated_5seed",
+      "use_peer": true,
+      "use_event": true,
+      "use_vol_risk": true
+    }
+  }
+]
